@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lion Tech Solutions - ERP Luxury Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,400;0,700;1,900&family=Montserrat:wght@100;200;300;400;600;700;900&family=Dancing+Script:wght@500&display=swap');
+        
+        :root {
+            --gold-deep: #c5a059;
+            --gold-bright: #f9e29d;
+            --onyx: #050505;
+            --graphite: #0f0f0f;
+        }
+
+        * { box-sizing: border-box; scroll-behavior: smooth; }
+
+        body { 
+            font-family: 'Montserrat', sans-serif; 
+            background-color: #000; 
+            color: #e0e0e0;
+            margin: 0;
+            padding: 0;
+            background-image: radial-gradient(circle at 50% 0%, #1a1a1a 0%, #000 70%);
+        }
+
+        #loading-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.98);
+            z-index: 9999;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(20px);
+        }
+
+        .invoice-paper {
+            background-color: #050505; 
+            padding: 3rem; 
+            position: relative;
+            border: 1px solid #222;
+            width: 800px; /* Ancho fijo para consistencia */
+            margin: 1.5rem auto;
+            box-shadow: 0 100px 150px -50px rgba(0,0,0,0.9);
+            display: flex;
+            flex-direction: column;
+            min-height: 1050px; 
+        }
+
+        /* Estilos para ocultar elementos en PDF */
+        .pdf-val-span { display: none; color: #fff; white-space: pre-wrap; }
+        
+        .pdf-exporting .no-pdf, 
+        .pdf-exporting input, 
+        .pdf-exporting button { 
+            display: none !important; 
+        }
+        
+        .pdf-exporting .pdf-val-span { display: inline-block; }
+        .pdf-exporting .invoice-paper { margin: 0; border: none; box-shadow: none; }
+        .pdf-exporting .gold-text { background: none !important; -webkit-text-fill-color: #c5a059 !important; color: #c5a059 !important; }
+
+        .tech-bg {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 400px;
+            height: 400px;
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M10 10h80v80h-80z' fill='none' stroke='white' stroke-width='0.5' opacity='0.1'/%3E%3Ccircle cx='10' cy='10' r='2' fill='white' opacity='0.2'/%3E%3Ccircle cx='90' cy='10' r='2' fill='white' opacity='0.2'/%3E%3Ccircle cx='90' cy='90' r='2' fill='white' opacity='0.2'/%3E%3Ccircle cx='10' cy='90' r='2' fill='white' opacity='0.2'/%3E%3Cpath d='M10 10l20 20h40l20-20' stroke='white' stroke-width='0.5' fill='none' opacity='0.1'/%3E%3C/svg%3E");
+            opacity: 0.15;
+            pointer-events: none;
+        }
+
+        .watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60%;
+            opacity: 0.02;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .luxury-frame {
+            border: 1px solid rgba(197, 160, 89, 0.2);
+            padding: 2rem;
+            position: relative;
+            z-index: 10;
+            background: linear-gradient(135deg, rgba(10,10,10,0.4) 0%, rgba(0,0,0,0) 100%);
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .gold-text {
+            background: linear-gradient(to bottom, #f9e29d 0%, #d4af37 40%, #b38728 70%, #f9e29d 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-family: 'Bodoni Moda', serif;
+        }
+
+        .luxury-input {
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid rgba(197, 160, 89, 0.1);
+            color: #fff;
+            padding: 4px 0;
+            transition: 0.4s;
+        }
+
+        .luxury-input:focus {
+            outline: none;
+            border-bottom-color: var(--gold-deep);
+        }
+
+        .signature-text {
+            font-family: 'Dancing Script', cursive;
+            font-size: 2.5rem;
+            color: #fff;
+        }
+
+        .history-card {
+            background: linear-gradient(145deg, #111, #080808);
+            border: 1px solid #1a1a1a;
+            padding: 1.2rem;
+            border-radius: 8px;
+            transition: 0.3s;
+        }
+        
+        .history-card:hover { border-color: var(--gold-deep); }
+    </style>
+</head>
+<body>
+
+    <div id="loading-overlay">
+        <div class="w-16 h-16 border-4 border-gold-deep border-t-transparent rounded-full animate-spin mb-6"></div>
+        <p class="text-gold-deep text-[12px] uppercase tracking-[0.6em] font-black" id="loader-text">Procesando...</p>
+    </div>
+
+    <div class="no-print w-full max-w-5xl mx-auto my-8 flex justify-between items-center px-6">
+        <div class="flex items-center gap-6">
+            <div class="h-12 w-[2px] bg-gold-deep"></div>
+            <div>
+                <h2 class="gold-text text-2xl font-black uppercase">Lion Tech ERP</h2>
+                <p class="text-[8px] text-gray-500 uppercase tracking-[0.5em] font-bold">Luxury Standard V8.0</p>
+            </div>
+        </div>
+        <div class="flex gap-4">
+            <button onclick="clearForm()" class="border border-white/10 text-white/50 px-6 py-3 rounded-sm uppercase text-[10px] font-black tracking-widest hover:text-white transition-colors">Nuevo</button>
+            <button onclick="saveAndExport()" class="bg-gradient-to-br from-[#f9e29d] to-[#c5a059] text-black px-8 py-3 rounded-sm uppercase text-[10px] font-black tracking-widest hover:scale-105 transition-transform">Guardar y PDF</button>
+        </div>
+    </div>
+
+    <div id="invoice" class="invoice-paper">
+        <div class="tech-bg"></div>
+        <img src="https://hceckxfxmieqyjafdtqb.supabase.co/storage/v1/object/public/facturas/LionTech_Solutions-removebg-preview.png" class="watermark">
+
+        <div class="luxury-frame">
+            <div class="flex justify-between items-start mb-10">
+                <div class="space-y-4">
+                    <img src="https://hceckxfxmieqyjafdtqb.supabase.co/storage/v1/object/public/facturas/LionTech_Solutions-removebg-preview.png" class="h-16">
+                    <div class="border-l border-gold-deep pl-4">
+                        <p class="text-[11px] font-black tracking-widest text-white uppercase">Lion Tech Solutions</p>
+                        <p class="text-[8px] text-gray-500 uppercase mt-1">+506 7028 5433 • Heredia, CR</p>
+                    </div>
+                </div>
+
+                <div class="text-right">
+                    <h1 class="gold-text text-5xl font-black tracking-widest mb-4">FACTURA</h1>
+                    <div class="space-y-3">
+                        <div class="flex flex-col items-end">
+                            <span class="text-[8px] text-gold-deep uppercase font-black tracking-widest">Registro</span>
+                            <input type="text" id="invoice-id" class="luxury-input w-48 text-right text-white font-black text-lg">
+                            <span class="pdf-val-span text-white font-black text-lg" id="span-invoice-id"></span>
+                        </div>
+                        <div class="flex flex-col items-end">
+                            <span class="text-[8px] text-gray-600 uppercase font-black tracking-widest">Fecha</span>
+                            <input type="date" id="currentDate" oninput="updateWarranty();" class="luxury-input w-40 text-right text-gray-300 text-xs">
+                            <span class="pdf-val-span text-gray-300 text-xs" id="span-currentDate"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-5 gap-8 mb-8 items-end">
+                <div class="col-span-3 space-y-4">
+                    <h3 class="text-gold-deep text-[9px] font-black uppercase tracking-widest">Receptor</h3>
+                    <div class="space-y-2">
+                        <input type="text" id="client-name" placeholder="CLIENTE" class="luxury-input w-full text-2xl font-black uppercase">
+                        <span class="pdf-val-span text-2xl font-black uppercase" id="span-client-name"></span>
+                        <input type="text" id="client-id" placeholder="ID FISCAL" class="luxury-input w-full text-[10px] text-gray-500 font-bold uppercase tracking-widest">
+                        <span class="pdf-val-span text-[10px] text-gray-500 font-bold uppercase tracking-widest" id="span-client-id"></span>
+                    </div>
+                </div>
+                <div class="col-span-2 bg-white/5 p-4 border border-white/10">
+                    <h3 class="text-gold-bright text-[8px] font-black uppercase mb-2">Garantía</h3>
+                    <div class="flex justify-between items-center text-[10px] mb-2">
+                        <span class="text-gray-400">Meses:</span>
+                        <input type="number" id="warranty-months" value="12" oninput="updateWarranty();" class="luxury-input w-12 text-center font-black text-gold-bright">
+                        <span class="pdf-val-span font-black text-gold-bright" id="span-warranty-months"></span>
+                    </div>
+                    <div class="text-[9px] pt-2 border-t border-white/10 flex justify-between">
+                        <span class="text-gray-500">Expira:</span>
+                        <span id="warranty-expiry" class="font-black text-gold-bright uppercase tracking-widest">---</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-8 flex-grow">
+                <table class="w-full">
+                    <thead>
+                        <tr class="text-[9px] text-gold-deep uppercase font-black tracking-widest border-b border-gold-deep/20">
+                            <th class="pb-3 text-left">Descripción</th>
+                            <th class="pb-3 text-center w-20">Cant</th>
+                            <th class="pb-3 text-right w-32">Precio</th>
+                            <th class="pb-3 text-right w-36">Total</th>
+                            <th class="pb-3 w-8 no-pdf"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="items-list" class="divide-y divide-white/5"></tbody>
+                </table>
+                <button onclick="addRow()" class="no-pdf mt-4 text-[9px] font-black uppercase text-gold-deep hover:tracking-widest transition-all">+ Añadir Activo</button>
+            </div>
+
+            <div class="mt-auto pt-6 border-t border-gold-deep/20">
+                <div class="flex justify-between items-end mb-8">
+                    <div class="max-w-xs">
+                        <h4 class="text-gold-deep text-[8px] font-black uppercase mb-2">Términos</h4>
+                        <p class="text-[7px] text-gray-600 uppercase leading-tight font-bold">
+                            Documento certificado bajo estándares Lion Tech. La garantía cubre defectos de manufactura. No se aceptan reclamos sin firma digital.
+                        </p>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] text-gray-500 uppercase font-black block mb-1">Total Inversión</span>
+                        <span id="total-display" class="gold-text text-5xl font-black tracking-tighter">₡0.00</span>
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-center">
+                    <div>
+                        <span class="text-[7px] text-gold-deep/40 font-mono">CERTIFIED-LTS-SECURE</span>
+                    </div>
+                    <div class="text-center">
+                        <span class="signature-text">Lion Tech Solutions</span>
+                        <div class="w-48 h-[1px] bg-gold-deep/30 mx-auto mt-1"></div>
+                        <span class="text-[7px] uppercase text-gray-500 font-black tracking-widest">Sello de Autoridad</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="history-section" class="no-print w-full max-w-5xl mx-auto mt-20 px-6 pb-24">
+        <h3 class="text-gold-deep text-[12px] font-black uppercase tracking-widest mb-8 border-b border-white/10 pb-4">Bóveda de Registro</h3>
+        <div id="history-list" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'lion_tech_luxury_v8_0_vault';
+
+        function getNextInvoiceNumber() {
+            const db = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            if (db.length === 0) return 'LTS-1001';
+            const numbers = db.map(doc => parseInt(doc.id.replace(/\D/g, '')) || 0);
+            return `LTS-${Math.max(...numbers) + 1}`;
+        }
+
+        function updateWarranty() {
+            const dateVal = document.getElementById('currentDate').value;
+            const months = parseInt(document.getElementById('warranty-months').value) || 0;
+            if (dateVal) {
+                const d = new Date(dateVal);
+                d.setMonth(d.getUTCMonth() + months);
+                document.getElementById('warranty-expiry').innerText = d.toLocaleDateString('es-CR').toUpperCase();
+            }
+        }
+
+        function clearForm() {
+            document.getElementById('items-list').innerHTML = '';
+            document.getElementById('client-name').value = '';
+            document.getElementById('client-id').value = '';
+            document.getElementById('invoice-id').value = getNextInvoiceNumber();
+            addRow();
+            updateWarranty();
+            calc();
+        }
+
+        function addRow(data = null) {
+            const tbody = document.getElementById('items-list');
+            const row = document.createElement('tr');
+            row.className = "hover:bg-white/[0.02]";
+            row.innerHTML = `
+                <td class="py-4">
+                    <input type="text" class="item-name luxury-input w-full text-sm uppercase font-black" value="${data ? data.concept : ''}" placeholder="..." oninput="calc()">
+                    <span class="pdf-val-span text-sm uppercase font-black"></span>
+                </td>
+                <td class="py-4 text-center">
+                    <input type="number" class="qty luxury-input w-12 text-center text-sm font-bold" value="${data ? data.qty : 1}" oninput="calc()">
+                    <span class="pdf-val-span text-sm font-bold"></span>
+                </td>
+                <td class="py-4 text-right">
+                    <input type="number" class="price luxury-input w-24 text-right text-sm font-bold text-gray-400" value="${data ? data.price : 0}" oninput="calc()">
+                    <span class="pdf-val-span text-sm font-bold text-gray-400"></span>
+                </td>
+                <td class="py-4 text-right font-black text-lg text-gold-bright row-total">₡0.00</td>
+                <td class="py-4 text-center no-pdf">
+                    <button onclick="this.closest('tr').remove(); calc();" class="text-gray-700 hover:text-red-500 text-xl">×</button>
+                </td>
+            `;
+            tbody.appendChild(row);
+            calc();
+        }
+
+        function calc() {
+            const fmt = new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC' });
+            let total = 0;
+            document.querySelectorAll('#items-list tr').forEach(row => {
+                const q = parseFloat(row.querySelector('.qty').value) || 0;
+                const p = parseFloat(row.querySelector('.price').value) || 0;
+                const sub = q * p;
+                row.querySelector('.row-total').innerText = fmt.format(sub);
+                total += sub;
+            });
+            document.getElementById('total-display').innerText = fmt.format(total);
+        }
+
+        function syncSpans() {
+            const fmt = new Intl.NumberFormat('es-CR', { style: 'currency', currency: 'CRC' });
+            // Sync generales
+            document.getElementById('span-invoice-id').innerText = document.getElementById('invoice-id').value;
+            const d = document.getElementById('currentDate').value.split('-');
+            document.getElementById('span-currentDate').innerText = d.length === 3 ? `${d[2]}/${d[1]}/${d[0]}` : '';
+            document.getElementById('span-client-name').innerText = document.getElementById('client-name').value || 'CLIENTE GENERAL';
+            document.getElementById('span-client-id').innerText = document.getElementById('client-id').value;
+            document.getElementById('span-warranty-months').innerText = document.getElementById('warranty-months').value;
+
+            // Sync items
+            document.querySelectorAll('#items-list tr').forEach(row => {
+                const spans = row.querySelectorAll('.pdf-val-span');
+                spans[0].innerText = row.querySelector('.item-name').value;
+                spans[1].innerText = row.querySelector('.qty').value;
+                spans[2].innerText = fmt.format(row.querySelector('.price').value);
+            });
+        }
+
+        async function generatePDF() {
+            const element = document.getElementById('invoice');
+            syncSpans();
+            
+            element.classList.add('pdf-exporting');
+            
+            const opt = {
+                margin: 0,
+                filename: `FACTURA_${document.getElementById('client-name').value || 'LT'}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { 
+                    scale: 2, 
+                    useCORS: true, 
+                    backgroundColor: '#050505',
+                    logging: false,
+                    letterRendering: true
+                },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            try {
+                await html2pdf().set(opt).from(element).save();
+            } finally {
+                element.classList.remove('pdf-exporting');
+            }
+        }
+
+        async function saveAndExport() {
+            const loader = document.getElementById('loading-overlay');
+            loader.style.display = 'flex';
+
+            const items = [];
+            document.querySelectorAll('#items-list tr').forEach(row => {
+                const concept = row.querySelector('.item-name').value;
+                if(concept) items.push({ 
+                    concept, 
+                    qty: row.querySelector('.qty').value, 
+                    price: row.querySelector('.price').value 
+                });
+            });
+
+            const docData = {
+                uid: Date.now().toString(),
+                id: document.getElementById('invoice-id').value,
+                cliente: document.getElementById('client-name').value || "CLIENTE GENERAL",
+                total: document.getElementById('total-display').innerText,
+                fecha: document.getElementById('currentDate').value,
+                items: items
+            };
+
+            const db = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            db.push(docData);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+
+            await generatePDF();
+            loadHistory();
+            
+            setTimeout(() => {
+                document.getElementById('invoice-id').value = getNextInvoiceNumber();
+                loader.style.display = 'none';
+            }, 500);
+        }
+
+        function loadHistory() {
+            const db = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            const container = document.getElementById('history-list');
+            container.innerHTML = db.length ? '' : '<p class="text-[9px] text-gray-700 uppercase">Bóveda Vacía</p>';
+            
+            db.slice().reverse().forEach(f => {
+                const card = document.createElement('div');
+                card.className = "history-card group relative";
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="text-[8px] text-gold-deep font-black">${f.id}</span>
+                        <button onclick="deleteInvoice('${f.uid}')" class="text-red-900/40 hover:text-red-500 transition-colors">Eliminar</button>
+                    </div>
+                    <h4 class="text-white font-black text-sm uppercase mb-1 truncate">${f.cliente}</h4>
+                    <p class="text-gold-bright font-black text-xs">${f.total}</p>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function deleteInvoice(uid) {
+            let db = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            db = db.filter(d => d.uid !== uid);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+            loadHistory();
+            document.getElementById('invoice-id').value = getNextInvoiceNumber();
+        }
+
+        window.onload = () => {
+            document.getElementById('currentDate').valueAsDate = new Date();
+            document.getElementById('invoice-id').value = getNextInvoiceNumber();
+            addRow();
+            loadHistory();
+        };
+    </script>
+</body>
+</html>
